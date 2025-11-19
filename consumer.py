@@ -1,4 +1,4 @@
-# consumer.py
+
 import time
 import random
 import json
@@ -10,7 +10,7 @@ TOPIC = "orders"
 DLQ_TOPIC = "orders_dlq"
 
 MAX_RETRIES = 3
-RETRY_BACKOFF = 1.0  # base seconds
+RETRY_BACKOFF = 1.0  
 
 class RunningAverage:
     def __init__(self):
@@ -37,17 +37,18 @@ def process_order(order: dict):
         raise ValueError("Permanent failure: bad data")
     if r < 0.12:
         raise Exception("Temporary network hiccup")
-    # otherwise processing succeeds
-    # e.g., store to DB, compute metrics, etc.
     return True
 
 def main():
+    import uuid
+    group_id = f"consumer-{uuid.uuid4().hex[:8]}"
+    print(f"Using consumer group: {group_id}")
     consumer = KafkaConsumer(
         TOPIC,
         bootstrap_servers=[KAFKA_BROKER],
         auto_offset_reset="earliest",
         enable_auto_commit=True,
-        consumer_timeout_ms=1000  # so it can exit gracefully if needed
+        group_id=group_id,
     )
 
     producer_for_dlq = KafkaProducer(bootstrap_servers=[KAFKA_BROKER], value_serializer=lambda v: v)
